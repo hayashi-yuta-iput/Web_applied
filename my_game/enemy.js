@@ -45,7 +45,11 @@ function collideWithEnemies(prevBottom) {
       enemy.alive = false;            // 倒した（状態を書き換える）
       player.vy = -JUMP_SPEED / 2;    // 踏んだら、少し跳ねる
     }
+     else if (aabb(player, enemy) && player.hitTimer <= 0) {
+      player.hp = player.hp - 1;      // 横から当たった：HP を減らす（★ player.js の値を書き換える）
+      player.hitTimer = HIT_TIME;     // しばらく当たらない
   }
+}
     enemies = enemies.filter((enemy) => enemy.alive);   // 生きている敵だけを残す
 }
 
