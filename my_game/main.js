@@ -1,11 +1,14 @@
 // 全体の流れ：毎回「動かす → 描く」をくり返す
 let gameState = "title";   // ゲーム全体の状態："title"・"play"・"pause"（このあと "gameover" も足す）
 let score  = 0;            //点数
+const TIME_LIMIT =30;
+let timeLeft = TIME_LIMIT;
 // ゲームを最初の値に戻す（後から足す値も、ここに足す）
 function resetGame() {
   resetPlayer();
   resetEnemies();
   score = 0;
+  timeLeft = TIME_LIMIT;
 }
  
 // 始める：最初の値に戻してから、プレイ中にする
@@ -37,12 +40,13 @@ function update(dt) {
     if (gameState !== "play") {
     return;                 // プレイ中でなければ、動かさない
   }
+  timeLeft = Math.max(0,timeLeft - dt);
   const prevBottom = player.y + player.h;   // 動かす前（前の回）の、プレイヤーの下の辺
   updatePlayer(dt);
   spawnEnemies(dt);
   updateEnemies(dt);
   collideWithEnemies(prevBottom);
-  if(player.hp <= 0){
+  if(player.hp <= 0 || timeLeft <= 0){
     gameState = "gameover";
   }
 }
@@ -61,7 +65,8 @@ function drawMessage(text, sub) {
 // 点数と HP（HUD）
 function drawHud() {
   ctx.fillStyle = "#e8eeff";
-  ctx.fillText("SCORE " + score, 500, 20);
+  ctx.fillText("TIME " + timeLeft.toFixed(1),500,20);
+  ctx.fillText("SCORE " + score, 570, 20);
   ctx.strokeStyle = "#e8eeff";
   ctx.strokeRect(500, 30, 120, 12);                       // HP バーの枠
   ctx.fillStyle = "#7ef5e1";
@@ -73,7 +78,7 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawStage();
     if (gameState === "title") {
-    drawMessage("my game", "Enter かクリックで始める");
+    drawMessage("スコアアタック", "Enter かクリックで始める");
     drawAim();
     return;                 // タイトルでは、敵とプレイヤーは描かない
   }
@@ -84,7 +89,8 @@ function draw() {
     drawMessage("PAUSE", "P でつづける");
   }
   if(gameState === "gameover"){
-    drawMessage("GAME OVER","SCORE"+score+"Enter かクリックでもう一度");
+    const titleText = timeLeft <= 0 ? "TIME UP!":"GAME OVER";
+    drawMessage("GAME OVER","SCORE: "+ score + "/ Enter かクリックでもう一度");
   }
   drawAim();
 }
