@@ -1,25 +1,29 @@
 // 敵：作る・入れる・動かす・描く（足すものの形）
 
-const MAX_ENEMIES =6; //敵は、同時にこの数まで
+const MAX_ENEMIES =8; //敵は、同時にこの数まで
+const PATROL_RESPAWN_TIME =4;
 // ① 作る：敵を1体作って返す関数（呼ぶたびに、新しい敵が1体できる）
 function createEnemy(x, vx,type="normal") {
   return { x: x, y: floor.y - 32, w: 32, h: 32, vx: vx, alive: true,type:type,startX:x };
+  
 }
 
 // ② 入れる：敵をまとめて入れる配列（７-６で入れ直すので let）
 let enemies = [];
 let spawnTimer =0; //敵を出すタイマー
 let nextSpawn =2;  //次の敵を出すまでの時間（秒）
+let patrolRespawnTimer =0;
 // 最初の敵を入れ直す（★ main.js の resetGame から呼ばれる）
 function resetEnemies() {
-enemies = [];
-enemies.push(createEnemy(200, 80));
-enemies.push(createEnemy(380, -120));
-enemies.push(createEnemy(540, 60));
-enemies.push(createEnemy(450,90,"patrol"));
-  // ↑ 授業でくじの敵を足した人は、その行（const special = … から enemies.push(special); まで）もここへ
-spawnTimer=0;
-nextSpawn=2;
+  enemies = [];
+  enemies.push(createEnemy(200, 110));
+  enemies.push(createEnemy(380, -140));
+  enemies.push(createEnemy(540, 90));
+  enemies.push(createEnemy(450, 120, "patrol"));
+
+  spawnTimer = 0;
+  nextSpawn = 0.5;          // ▼ 変更：最初の敵が出るまでの時間を 0.5 秒にする
+  patrolRespawnTimer = 0;
 }
 
 // 敵を時間で出す（タイマーの形・くり返す）
@@ -28,6 +32,7 @@ function spawnEnemies(dt) {
   if (spawnTimer >= nextSpawn) {
     if (enemies.length < MAX_ENEMIES) {
       // 左の端か右の端か、くじで決める
+      const speed = 90 + Math.random() *90;
       if (Math.random() < 0.5) {
         enemies.push(createEnemy(0, 100));                    // 左の端から、右へ
       } else {
@@ -35,7 +40,27 @@ function spawnEnemies(dt) {
       }
     }
     spawnTimer = 0;
-    nextSpawn = 1 + Math.random() * 2;   // 次は 1〜3 秒のどれか
+    // ▼ 変更：点数によって次の敵が出るまでの時間を変える
+    if (score < 1000) {
+      nextSpawn = 0.6 + Math.random() * 1.2;   // 点数が 1000 より小さい間は 0.6〜1.8 秒
+    } else {
+      nextSpawn = 0.3 + Math.random() * 0.5;   // 点数が 1000 以上なら 0.3〜0.8 秒（終盤ラッシュ）
+    }
+  }
+  }
+  let hasPatrol = false;
+  for (const enemy of enemies){
+    if(enemy.type === "patrol"){
+      hasPatrol= true;
+    }
+  }
+  if (!hasPatrol) {
+    patrolRespawnTimer = patrolRespawnTimer + dt;
+    if (patrolRespawnTimer >= PATROL_RESPAWN_TIME) {
+      const spawnX = Math.random() < 0.5 ? 150 : 450;
+      enemies.push(createEnemy(spawnX, 120, "patrol"));
+      patrolRespawnTimer = 0;
+    }
   }
 }
 
@@ -69,16 +94,22 @@ function updateEnemies(dt) {
 function collideWithEnemies(prevBottom) {
   for (const enemy of enemies) {
     if (aabb(player, enemy) && prevBottom <= enemy.y && player.vy > 0) {
-      enemy.alive = false;            // 倒した（状態を書き換える）
-      player.vy = -JUMP_SPEED / 2;    // 踏んだら、少し跳ねる
-      score = score +1;               //点数を足す（★main.jsのscoreを書き換える）
+      enemy.alive = false;
+      player.vy = -JUMP_SPEED / 2;
+
+      // ▼ 変更：敵の種類によって点数を変える
+      if (enemy.type === "patrol") {
+        score = score + 300;
+      } else {
+        score = score + 100;
+      }
+
+    } else if (aabb(player, enemy) && player.hitTimer <= 0) {
+      player.hp = player.hp - 1;
+      player.hitTimer = HIT_TIME;
     }
-     else if (aabb(player, enemy) && player.hitTimer <= 0) {
-      player.hp = player.hp - 1;      // 横から当たった：HP を減らす（★ player.js の値を書き換える）
-      player.hitTimer = HIT_TIME;     // しばらく当たらない
   }
-}
-    enemies = enemies.filter((enemy) => enemy.alive);   // 生きている敵だけを残す
+  enemies = enemies.filter((enemy) => enemy.alive);
 }
 
 // ④ 描く：配列の敵を1体ずつ取り出して描く
