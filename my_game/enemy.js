@@ -47,7 +47,7 @@ function spawnEnemies(dt) {
       nextSpawn = 0.3 + Math.random() * 0.5;   // 点数が 1000 以上なら 0.3〜0.8 秒（終盤ラッシュ）
     }
   }
-  }
+  
   let hasPatrol = false;
   for (const enemy of enemies){
     if(enemy.type === "patrol"){
