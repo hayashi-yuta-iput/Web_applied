@@ -3,7 +3,7 @@
 let time = 0;   // 始まってからの時間（秒）
 
 // 揺れるコイン：もとの高さ・揺れる幅・揺れる速さ
-const coin = { x: 120, baseY: 200, amp: 30, speed: 3 };
+const coin = { x: 120, baseY: 200, amp: 90, speed: 1 };
 const orbit = { cx: 280, cy: 200, r: 30, speed: 3 };
 
 function update(dt) {
@@ -26,7 +26,7 @@ function draw() {
   ctx.beginPath();
   ctx.arc(ox, oy, 12, 0, Math.PI * 2);
   ctx.fill();
-  
+
   // もとの高さの線
   ctx.strokeStyle = "#334155";
   ctx.beginPath();
