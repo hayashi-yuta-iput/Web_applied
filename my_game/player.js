@@ -146,5 +146,5 @@ function drawCannon() {
   ctx.rotate(player.aim);                                           // 照準の向きだけ回す
   ctx.fillStyle = "#ffd166";
   ctx.fillRect(0, -3, 28, 6);                                       // 右向き（角度 0）に描く
-                                                  // 道具の状態を元に戻す
+  ctx.restore();                                                    // 道具の状態を元に戻す
 }
