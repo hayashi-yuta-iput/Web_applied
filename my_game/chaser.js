@@ -41,7 +41,19 @@ function updateChasers(dt) {
     }
   }
 }
-
+// 当たったら HP を減らす（８-１と同じ）
+function collideWithChasers() {
+  if (player.hitTimer > 0) {
+    return;
+  }
+  for (const c of chasers) {
+    if (aabb(player, c)) {
+      player.hp = player.hp - 1;      // ★ player.js の値を書き換える
+      player.hitTimer = HIT_TIME;
+      return;
+    }
+  }
+}
 // ④ 描く：見える範囲の円と、敵
 function drawChasers() {
   for (const c of chasers) {
