@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>エフェクトを見比べる ― 「当たった感じ」はどこから来るか</title>
+    <style>
+      body {
+        background-color: #0b1020;
+        color: #e8eeff;
+        font-family: sans-serif;
+        margin: 16px;
+        line-height: 1.6;
+      }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      p { margin: 4px 0 10px; color: #c5cfe8; }
+      .wrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+      canvas {
+        background-color: #05070f;
+        border: 1px solid #8899cc;
+        max-width: 100%;
+        height: auto;
+        display: block;
+      }
+      .buttons { margin-top: 8px; }
+      button {
+        background: #1b2648; color: #e8eeff; border: 1px solid #5566aa;
+        border-radius: 6px; padding: 6px 12px; margin: 0 6px 6px 0; font-size: 15px; cursor: pointer;
+      }
+      .left { max-width: 640px; }
+      .panel { flex: 1; min-width: 280px; max-width: 460px; }
+      .panel h2, .left h2 { font-size: 17px; margin: 12px 0 6px; }
+      .panel h2 { margin-top: 0; }
+      .sw {
+        display: block; width: 100%; text-align: left; margin: 0 0 6px;
+        background: #141c36; border: 1px solid #33406b; border-radius: 8px; padding: 8px 10px;
+      }
+      .sw.on { background: #23345f; border-color: #ffd166; }
+      .sw .head { display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+      .sw .state { font-size: 13px; padding: 1px 8px; border-radius: 10px; background: #33406b; }
+      .sw.on .state { background: #ffd166; color: #0b1020; }
+      .sw .what { font-size: 14px; color: #c5cfe8; font-weight: normal; }
+      .sw .form { font-size: 13px; color: #ffd166; }
+      .sw .lines { font-size: 13px; color: #9fb6ff; }
+      .card { background: #141c36; border: 1px solid #33406b; border-radius: 8px; padding: 8px 12px; margin: 6px 0; }
+      ol { margin: 4px 0; padding-left: 22px; }
+      code { color: #7ef5e1; font-family: monospace; }
+      .note { font-size: 13px; color: #9aa6c8; }
+      a { color: #9fb6ff; }
+      .more { max-width: 1120px; margin-top: 8px; }
+      .more h2 { font-size: 17px; margin: 22px 0 6px; }
+      .more h3 { font-size: 15px; margin: 14px 0 6px; color: #ffd166; }
+      .more table { border-collapse: collapse; font-size: 14px; margin: 6px 0; }
+      .more th, .more td { border: 1px solid #33406b; padding: 4px 8px; text-align: left; vertical-align: top; }
+      .more th { background: #1b2648; }
+      #sheet { display: block; max-width: 100%; image-rendering: pixelated; background: #05070f; border: 1px solid #33406b; margin: 4px 0; }
+      .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+      .idea { background: #141c36; border: 1px solid #33406b; border-radius: 8px; padding: 8px 10px; }
+      .idea b { display: block; }
+      .idea span { display: block; font-size: 14px; color: #c5cfe8; }
+      .idea i { display: block; font-style: normal; font-size: 13px; color: #ffd166; margin-top: 2px; }
+    </style>
+  </head>
+  <body>
+    <h1>エフェクトを見比べる ― 「当たった感じ」はどこから来るか</h1>
+    <p>敵を上から踏むと倒せます（７-６と同じ）。右のスイッチでエフェクトを1つずつ ON にして、倒したときの感じがどう変わるかを見比べましょう。<strong>最初は全部 OFF</strong> です。<br>
+      操作：← → で動く／↑ か Space で跳ぶ／A で自動プレイ（矢印キーを押すと自分で動かせます）／1〜8 でスイッチ<br>
+      ページの下には、<a href="#ways">画像で作るエフェクト</a>と、<a href="#more">ほかにもある見せ方</a>の紹介があります。</p>
+
+    <div class="wrap">
+      <div class="left">
+        <canvas id="stage" width="640" height="360"></canvas>
+        <div class="buttons">
+          <button id="allOff">全部 OFF</button>
+          <button id="allOn">全部 ON</button>
+          <button id="auto">自動プレイ：ON（A）</button>
+        </div>
+
+        <h2>見比べ方</h2>
+        <div class="card">
+          <ol>
+            <li>全部 OFF のまま、何体か倒してみる（自動プレイのままでもかまいません）。</li>
+            <li>スイッチを<strong>1つだけ</strong> ON にして倒してみる。終わったら OFF に戻して、次のスイッチへ。</li>
+            <li>3（火花・コードで描く）と 8（爆発・画像で描く）を見比べる。</li>
+            <li>最後に「全部 OFF」と「全部 ON」を見比べる。</li>
+            <li>どれがいちばん「当たった感じ」が出たか、なぜかを「〜は、〜ので、〜になった」の形で書いてみる。</li>
+          </ol>
+        </div>
+
+        <h2>どのエフェクトも、新しい形は使っていません</h2>
+        <div class="card">
+          どれも Unit 7 の<strong>3つの形</strong>（状態を1か所で決める・タイマー・配列で回す）を組み合わせただけです。8 の爆発の画像は、７-３の鳥と同じコマ送りです。足した行は、少ないもので5行、多いもので30行ほどです。<br>
+          このファイルを VS Code で開き、<code>// [火花]</code> のように<strong>スイッチの名前で検索</strong>すると、そのエフェクトのために足した行が全部見つかります。自分のゲームに足すときの手がかりにしてください。
+          <div class="note">行の数には、ON／OFF を切り替える <code>if (EFFECTS.〜)</code> の行は入れていません（自分のゲームに足すときは要らない行です）。</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>スイッチ</h2>
+        <div id="switches"></div>
+      </div>
+    </div>
+
+    <div class="more">
+      <h2 id="ways">コードで描く・画像で描く・ツールで作る</h2>
+      <div class="card">
+        <p>エフェクトの作り方は、大きく3つあります。スイッチ 1〜7 は<strong>コードで描いた</strong>もの、8 は<strong>画像で描いた</strong>ものです。</p>
+        <table>
+          <tr><th>作り方</th><th>向いているもの</th><th>この科目では</th></tr>
+          <tr><td>コードで描く</td><td>止める・揺らす・粒・色を変える・暗くする</td><td>スイッチ 1〜7</td></tr>
+          <tr><td>画像（スプライトシート）を描く</td><td>爆発・煙・魔法・斬撃など、形が複雑なもの</td><td>スイッチ 8（７-３のコマ送りと同じコード）</td></tr>
+          <tr><td>ツールで作って、画像に書き出す</td><td>光や炎の本格的な表現</td><td>Effekseer で作る → 画像に書き出す → スイッチ 8 と同じコードで描く</td></tr>
+        </table>
+
+        <h3>スイッチ 8 の画像（スプライトシート）</h3>
+        <img id="sheet" alt="爆発のスプライトシート。8コマが横に並んでいる">
+        <p>1コマ 64×64 の絵を、横に8コマ並べた1枚の画像です。７-３の鳥と同じく、<code>sx = frameIndex × 64</code> の所から1コマずつ切り出して描きます。違うのは、<strong>最後のコマまで行ったら、くり返さずに消す</strong>所だけです（タイマーの「1回だけ」の使い方と、<code>filter</code> で外す形）。</p>
+        <p class="note">このデモは1つのファイルで開けるように、画像をファイルの中に文字で入れています。自分のゲームでは、７-３と同じく png のファイルを置いて読み込みます。→ <a id="sheetDownload" download="explosion.png">この画像を保存する（explosion.png）</a></p>
+
+        <h3>Effekseer（エフェクシア）</h3>
+        <p>Effekseer は、無料でオープンソースのエフェクト作成ツールです（日本語の公式サイトと説明書があります）。爆発や当たったときのエフェクトなどを、画面で動きを見ながら作れます。Unity などのゲームエンジンで再生できるほか、「録画」の機能で、作ったエフェクトを<strong>コマを1枚に並べた画像（スプライトシート）や連番の画像として書き出せます</strong>。書き出した画像は、スイッチ 8 と同じコマ送りのコードで、自分の canvas のゲームに入れられます。授業で書いたコマ送りのコードが、ツールの出力をそのまま使えるということです。<br>
+          公式サイト：<a href="https://effekseer.github.io/jp/" target="_blank" rel="noopener">https://effekseer.github.io/jp/</a></p>
+        <p class="note">ネットで配られているエフェクトの画像を使うときは、利用条件（使ってよい範囲・作者の名前の書き方）を必ず確かめましょう。</p>
+      </div>
+
+      <h2 id="more">ほかにもある見せ方 ― AI と一緒に作ってみよう</h2>
+      <div class="card">
+        <p>ここにはコードも画面もありません。<strong>名前と見た目だけ</strong>です。作ってみたいものが見つかったら、「<strong>持つもの／毎回どう変えるか／どう描くか</strong>」の3つの見出しで手順を日本語で書いてから、AI と一緒に作ってみましょう。「使う形」は、手順を考えるときの手がかりです。<br>
+          作ったら Action Trick Lab の「見た目・エフェクト・UI」に投稿できます。最後の制作の「Action Trick Lab の工夫」にも数えられます。</p>
+        <p class="note">画面全体を速く点滅させる表現は、見ている人の体調に影響することがあります。光らせるのは短く、小さくしましょう。</p>
+      </div>
+
+      <h3>光と闇</h3>
+      <div class="gallery">
+        <div class="idea"><b>暗闇で、周りだけ見える</b><span>画面を暗く塗り、プレイヤーを中心に丸く明るい所を残す。明るい所のふちはぼかす</span><i>使う形：毎回プレイヤーの位置で描く</i></div>
+        <div class="idea"><b>懐中電灯</b><span>向いている方向に、扇形の光が伸びる</span><i>使う形：向き（角度・９-６）</i></div>
+        <div class="idea"><b>画面のふちが赤くにじむ</b><span>ダメージを受けた少しのあいだ、画面の端だけが赤くなる</span><i>使う形：タイマー（続ける）</i></div>
+      </div>
+
+      <h3>画面全体</h3>
+      <div class="gallery">
+        <div class="idea"><b>色のフィルムをかぶせる</b><span>夜は青、思い出の場面はセピア、ピンチは赤。画面全体の色が変わる</span><i>使う形：状態（今の場面で色を選ぶ）</i></div>
+        <div class="idea"><b>フェードイン・フェードアウト</b><span>場面が切り替わるとき、だんだん暗くなって、だんだん明るくなる</span><i>使う形：ゲーム全体の状態（Unit 8）＋ タイマー</i></div>
+        <div class="idea"><b>スローモーション</b><span>決めの瞬間だけ、ゆっくり動く</span><i>使う形：dt を小さくする（Unit 5）＋ タイマー</i></div>
+        <div class="idea"><b>ズーム</b><span>当たった瞬間に、画面が少し寄って戻る</span><i>使う形：タイマー（続ける）。Unit 14〜15 のカメラにつながる</i></div>
+        <div class="idea"><b>ブラウン管風</b><span>横の細い線と、ふちの暗さで、昔のテレビのように見せる</span><i>使う形：for で線を並べて描く</i></div>
+      </div>
+
+      <h3>粒（パーティクル）</h3>
+      <div class="gallery">
+        <div class="idea"><b>着地の砂ぼこり</b><span>着地した足もとから、左右に小さな粒が広がる</span><i>使う形：配列で回す（火花と同じ）</i></div>
+        <div class="idea"><b>雨・雪</b><span>上から降り続け、下に着いたら消える</span><i>使う形：配列で回す ＋ タイマー（くり返す）</i></div>
+        <div class="idea"><b>四方に飛ぶ破片</b><span>爆発した所から、どの向きにも同じ速さで飛び散る</span><i>使う形：向き × 速さ（Unit 10）＋ 配列</i></div>
+        <div class="idea"><b>衝撃波の輪</b><span>当たった所から円が広がり、広がるほど薄くなる</span><i>使う形：配列 ＋ タイマー（寿命）</i></div>
+        <div class="idea"><b>剣の軌跡</b><span>振った線を、少しのあいだ残す</span><i>使う形：配列で回す（残像と同じ）</i></div>
+      </div>
+
+      <h3>キャラクター</h3>
+      <div class="gallery">
+        <div class="idea"><b>ノックバック</b><span>当たると、後ろに押し戻される</span><i>使う形：速さを変える（Unit 6）＋ タイマー</i></div>
+        <div class="idea"><b>回って飛んでいく</b><span>倒した敵が、回りながら画面の外へ飛んでいく</span><i>使う形：状態 ＋ 放物線（１０-４）＋ 回す（Unit 9）</i></div>
+        <div class="idea"><b>足もとの影</b><span>跳ぶと、影が小さく薄くなる</span><i>使う形：高さから大きさを計算する</i></div>
+        <div class="idea"><b>揺れる草や旗</b><span>風に吹かれているように、ゆらゆら揺れる</span><i>使う形：sin に時間を入れる（９-４）</i></div>
+      </div>
+
+      <h3>UI（表示）</h3>
+      <div class="gallery">
+        <div class="idea"><b>遅れて減るゲージ</b><span>HP バーの後ろの赤い帯が、少し遅れて追いかけて減る</span><i>使う形：本当の HP と、見せる HP の2つの値</i></div>
+        <div class="idea"><b>数字のカウントアップ</b><span>点数が、数字を回しながら増える</span><i>使う形：見せる点数を、少しずつ本当の点数に近づける</i></div>
+        <div class="idea"><b>1文字ずつ出る文字</b><span>セリフや説明が、1文字ずつ現れる</span><i>使う形：タイマー（くり返す）で出す文字の数を増やす</i></div>
+        <div class="idea"><b>大きく出て縮む文字</b><span>「COMBO」などが大きく出て、元の大きさに戻る</span><i>使う形：タイマー（続ける）で大きさを変える</i></div>
+      </div>
+    </div>
+
+    <script>
+// スイッチ 8 の爆発の画像（make_explosion.py で作った explosion.png を、1つのファイルで開けるように文字にしたもの）
+const EXPLOSION_PNG = "data:image/png;base64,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";
+    </script>
+
+    <script id="game">
+// =====================================================================
+// エフェクトを見比べる
+//   ダウンロードしてすぐ開けるように、1つのファイルにまとめています。
+//   そのかわり、役割ごとに「===== 役割：〜 =====」で区切っています。
+//   エフェクトのために足した行には、行の終わりに // [スイッチの名前] を付けています。
+// =====================================================================
+
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+const W = canvas.width;
+const H = canvas.height;
+
+
+// ===== 役割：設定（大文字の定数） ======================================
+
+const GRAVITY = 1800;
+const JUMP_SPEED = 650;
+const STOMP_BOUNCE = 420;   // 踏んだあとに跳ね上がる速さ
+const MOVE_SPEED = 240;
+const FLOOR_Y = 300;
+const ENEMY_SPEED = 80;
+const ENEMY_COUNT = 3;
+const SPAWN_TIME = 0.8;     // 敵が減ってから次が出るまで（秒）
+
+const HITSTOP_TIME = 0.1;   // [ヒットストップ]
+const SHAKE_TIME = 0.2;     // [画面の揺れ]
+const SHAKE_POWER = 8;      // [画面の揺れ]
+const SPARK_COUNT = 14;     // [火花]
+const SPARK_LIFE = 0.4;     // [火花]
+const FLASH_TIME = 0.12;    // [白く光る]
+const SQUASH_TIME = 0.15;   // [伸び縮み]
+const TRAIL_LENGTH = 6;     // [残像]
+const POPUP_LIFE = 0.7;     // [点数が浮く]
+const EXPLOSION_SIZE = 64;         // [爆発の画像] 1コマの幅と高さ
+const EXPLOSION_COUNT = 8;         // [爆発の画像] コマの数
+const EXPLOSION_FRAME_TIME = 0.05; // [爆発の画像] 1コマを見せる時間（秒）
+
+const explosionImg = new Image();  // [爆発の画像]
+explosionImg.src = EXPLOSION_PNG;  // [爆発の画像] 自分のゲームでは "explosion.png"
+
+
+// ===== 役割：スイッチ（このデモのためだけのもの） ========================
+
+const EFFECTS = {
+  hitstop: false, shake: false, sparks: false, flash: false,
+  squash: false, trail: false, popup: false, explosion: false,
+};
+
+const SWITCHES = [
+  { key: "hitstop", name: "ヒットストップ", tag: "[ヒットストップ]",
+    what: "当たった瞬間に、ゲーム全体を 0.1 秒だけ止める", form: "タイマー（1回だけ）" },
+  { key: "shake", name: "画面の揺れ", tag: "[画面の揺れ]",
+    what: "当たったら、少しのあいだ画面をずらして揺らす（だんだん弱く）", form: "タイマー（続ける）" },
+  { key: "sparks", name: "火花", tag: "[火花]",
+    what: "当たった所から小さな粒を飛ばし、寿命が来たら消す", form: "配列で回す ＋ タイマー（寿命）・filter" },
+  { key: "flash", name: "白く光る", tag: "[白く光る]",
+    what: "倒した敵をすぐ消さず、0.12 秒だけ白く描いてから消す", form: "状態（walk → hit → gone）＋ タイマー" },
+  { key: "squash", name: "伸び縮み", tag: "[伸び縮み]",
+    what: "着地したとき・踏んだときに、プレイヤーを横に広げて縦につぶす", form: "タイマー（続ける）" },
+  { key: "trail", name: "残像", tag: "[残像]",
+    what: "プレイヤーの少し前の位置を覚えておき、薄く描く", form: "配列で回す（古いものから外す）" },
+  { key: "popup", name: "点数が浮く", tag: "[点数が浮く]",
+    what: "倒した所に「+100」を出し、上へ浮かべながら薄くする", form: "配列で回す ＋ タイマー（寿命）・filter" },
+  { key: "explosion", name: "爆発（画像）", tag: "[爆発の画像]",
+    what: "8コマの爆発の画像を、1コマずつ切り出して描き、最後のコマで消す（画像はページの下の「スイッチ 8 の画像」）", form: "コマ送り（７-３と同じ）＋ 配列で回す・filter" },
+];
+
+
+// ===== 役割：ゲームの値（最初の値は resetGame の1か所） =================
+
+let player;
+let enemies;
+let score;
+let spawnTimer;
+let autoPlay = true;
+
+let hitStopTimer;   // [ヒットストップ]
+let shakeTimer;     // [画面の揺れ]
+let sparks;         // [火花]
+let trail;          // [残像]
+let popups;         // [点数が浮く]
+let explosions;     // [爆発の画像]
+
+function resetGame() {
+  player = {
+    x: 100, y: FLOOR_Y - 32, w: 32, h: 32,
+    vx: 0, vy: 0, isGrounded: true, prevBottom: FLOOR_Y, facing: 1,
+    squashTimer: 0,   // [伸び縮み]
+  };
+  enemies = [];
+  for (let i = 0; i < ENEMY_COUNT; i++) {
+    enemies.push(createEnemy(260 + i * 120, i % 2 === 0 ? ENEMY_SPEED : -ENEMY_SPEED));
+  }
+  score = 0;
+  spawnTimer = 0;
+  hitStopTimer = 0;   // [ヒットストップ]
+  shakeTimer = 0;     // [画面の揺れ]
+  sparks = [];        // [火花]
+  trail = [];         // [残像]
+  popups = [];        // [点数が浮く]
+  explosions = [];    // [爆発の画像]
+}
+
+
+// ===== 役割：道具 =======================================================
+
+// a・b は、x・y（左上の位置）と w・h（幅・高さ）を持つオブジェクト
+function aabb(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+
+// ===== 役割：入力 =======================================================
+
+const keys = {};
+let jumpPressed = false;
+
+document.addEventListener("keydown", (e) => {
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].includes(e.code)) {
+    e.preventDefault();
+    if (autoPlay) setAuto(false);   // 矢印キーを押したら自分で動かす
+  }
+  if (e.code === "ArrowUp" || e.code === "Space") {
+    if (!keys[e.code]) jumpPressed = true;
+  }
+  keys[e.code] = true;
+  if (e.code === "KeyA") setAuto(!autoPlay);
+  const n = Number(e.key);
+  if (n >= 1 && n <= SWITCHES.length) toggle(SWITCHES[n - 1].key);
+});
+
+document.addEventListener("keyup", (e) => {
+  keys[e.code] = false;
+});
+
+
+// ===== 役割：自動プレイ（いちばん近い敵の上へ行って跳ぶ） =================
+
+function decideAuto() {
+  let target = null;
+  for (const e of enemies) {
+    if (e.state !== "walk") continue;
+    if (target === null || Math.abs(e.x - player.x) < Math.abs(target.x - player.x)) target = e;
+  }
+  if (target === null) return { move: 0, jump: false };
+  const aim = target.x + target.w / 2 + target.vx * 0.3;
+  const dx = aim - (player.x + player.w / 2);
+  const move = Math.abs(dx) < 6 ? 0 : Math.sign(dx);
+  return { move: move, jump: player.isGrounded && Math.abs(dx) < 90 };
+}
+
+
+// ===== 役割：プレイヤー ==================================================
+
+function updatePlayer(dt) {
+  let move = 0;
+  let jump = false;
+  if (autoPlay) {
+    const a = decideAuto();
+    move = a.move;
+    jump = a.jump;
+  } else {
+    if (keys["ArrowLeft"]) move -= 1;
+    if (keys["ArrowRight"]) move += 1;
+    jump = jumpPressed;
+  }
+  jumpPressed = false;
+
+  player.vx = move * MOVE_SPEED;
+  if (move !== 0) player.facing = move;
+  if (jump && player.isGrounded) {
+    player.vy = -JUMP_SPEED;
+    player.isGrounded = false;
+  }
+
+  player.prevBottom = player.y + player.h;
+  player.vy += GRAVITY * dt;
+  player.x += player.vx * dt;
+  player.y += player.vy * dt;
+  if (player.x < 0) player.x = 0;
+  if (player.x + player.w > W) player.x = W - player.w;
+
+  if (player.y + player.h >= FLOOR_Y) {
+    if (!player.isGrounded && EFFECTS.squash) {
+      player.squashTimer = SQUASH_TIME;   // [伸び縮み]
+    }
+    player.y = FLOOR_Y - player.h;
+    player.vy = 0;
+    player.isGrounded = true;
+  }
+
+  if (EFFECTS.squash) {
+    if (player.squashTimer > 0) player.squashTimer -= dt;   // [伸び縮み]
+  }
+
+  if (EFFECTS.trail) {
+    trail.push({ x: player.x, y: player.y });           // [残像]
+    if (trail.length > TRAIL_LENGTH) trail.shift();     // [残像]
+  }
+}
+
+function drawPlayer() {
+  if (EFFECTS.trail) {
+    for (let i = 0; i < trail.length; i++) {             // [残像]
+      ctx.globalAlpha = 0.25 * (i + 1) / trail.length;   // [残像]
+      ctx.fillStyle = "#4dabf7";                         // [残像]
+      ctx.fillRect(trail[i].x, trail[i].y, player.w, player.h);   // [残像]
+    }                                                    // [残像]
+    ctx.globalAlpha = 1;                                 // [残像]
+  }
+
+  let w = player.w;
+  let h = player.h;
+  if (EFFECTS.squash && player.squashTimer > 0) {
+    const t = player.squashTimer / SQUASH_TIME;   // [伸び縮み] 1 → 0 へ戻っていく
+    w = player.w * (1 + 0.45 * t);                // [伸び縮み] 横に広げる
+    h = player.h * (1 - 0.4 * t);                 // [伸び縮み] 縦につぶす
+  }
+  const x = player.x + (player.w - w) / 2;        // [伸び縮み] 足もとの真ん中を動かさない
+  const y = player.y + player.h - h;              // [伸び縮み]
+
+  ctx.fillStyle = "#4dabf7";
+  ctx.fillRect(x, y, w, h);
+  // 目（向いている側）
+  ctx.fillStyle = "#0b1020";
+  const eyeX = player.facing > 0 ? x + w * 0.62 : x + w * 0.22;
+  ctx.fillRect(eyeX, y + h * 0.25, 5, 8);
+}
+
+
+// ===== 役割：敵 =========================================================
+
+function createEnemy(x, vx) {
+  return {
+    x: x, y: FLOOR_Y - 24, w: 32, h: 24, vx: vx,
+    state: "walk",   // walk（歩く）→ gone（消える）。白く光るときは walk → hit → gone
+    flashTimer: 0,   // [白く光る]
+  };
+}
+
+function updateEnemies(dt) {
+  for (const e of enemies) {
+    if (e.state === "hit") {
+      e.flashTimer -= dt;                     // [白く光る]
+      if (e.flashTimer <= 0) e.state = "gone";   // [白く光る]
+      continue;                               // [白く光る] 光っているあいだは動かない
+    }
+    e.x += e.vx * dt;
+    if (e.x < 0 || e.x + e.w > W) {
+      e.vx = -e.vx;
+      e.x = Math.max(0, Math.min(W - e.w, e.x));
+    }
+  }
+  enemies = enemies.filter((e) => e.state !== "gone");
+
+  // 減ったら、少し待ってから、プレイヤーから遠い側に出す（くり返すタイマー）
+  if (enemies.length < ENEMY_COUNT) {
+    spawnTimer += dt;
+    if (spawnTimer >= SPAWN_TIME) {
+      const x = player.x < W / 2 ? W - 60 : 28;
+      enemies.push(createEnemy(x, Math.random() < 0.5 ? ENEMY_SPEED : -ENEMY_SPEED));
+      spawnTimer = 0;
+    }
+  }
+}
+
+function drawEnemies() {
+  for (const e of enemies) {
+    ctx.fillStyle = "#ff6b6b";
+    if (e.state === "hit") ctx.fillStyle = "#ffffff";   // [白く光る]
+    ctx.fillRect(e.x, e.y, e.w, e.h);
+    ctx.fillStyle = "#0b1020";
+    ctx.fillRect(e.x + 7, e.y + 7, 4, 6);
+    ctx.fillRect(e.x + 21, e.y + 7, 4, 6);
+  }
+}
+
+
+// ===== 役割：当たったとき ================================================
+
+function collideWithEnemies() {
+  for (const e of enemies) {
+    if (e.state !== "walk") continue;
+    // 上から踏んだときだけ倒す（７-６と同じ）
+    if (aabb(player, e) && player.vy > 0 && player.prevBottom <= e.y + 6) {
+      hitEnemy(e);
+    }
+  }
+}
+
+function hitEnemy(e) {
+  score += 100;
+  player.vy = -STOMP_BOUNCE;
+  player.isGrounded = false;
+  e.state = "gone";
+  const cx = e.x + e.w / 2;
+  const cy = e.y;
+
+  if (EFFECTS.flash) {
+    e.state = "hit";               // [白く光る]
+    e.flashTimer = FLASH_TIME;     // [白く光る]
+  }
+  if (EFFECTS.hitstop) {
+    hitStopTimer = HITSTOP_TIME;   // [ヒットストップ]
+  }
+  if (EFFECTS.shake) {
+    shakeTimer = SHAKE_TIME;       // [画面の揺れ]
+  }
+  if (EFFECTS.sparks) {
+    addSparks(cx, cy);             // [火花]
+  }
+  if (EFFECTS.squash) {
+    player.squashTimer = SQUASH_TIME;   // [伸び縮み]
+  }
+  if (EFFECTS.popup) {
+    popups.push({ x: cx, y: cy - 10, text: "+100", life: POPUP_LIFE });   // [点数が浮く]
+  }
+  if (EFFECTS.explosion) {
+    explosions.push({ x: cx, y: e.y + e.h / 2, frameIndex: 0, frameTimer: 0 });   // [爆発の画像]
+  }
+}
+
+
+// ===== 役割：エフェクト（火花・点数・揺れ） ==============================
+
+function addSparks(x, y) {                        // [火花]
+  for (let i = 0; i < SPARK_COUNT; i++) {         // [火花]
+    sparks.push({                                 // [火花]
+      x: x, y: y,                                 // [火花]
+      vx: (Math.random() * 2 - 1) * 260,          // [火花] 左右にばらばら
+      vy: -60 - Math.random() * 300,              // [火花] 上へばらばら
+      life: SPARK_LIFE,                           // [火花]
+    });                                           // [火花]
+  }                                               // [火花]
+}                                                 // [火花]
+
+function updateEffects(dt) {
+  if (EFFECTS.shake) {
+    if (shakeTimer > 0) shakeTimer -= dt;         // [画面の揺れ]
+  }
+  if (EFFECTS.sparks) {
+    for (const s of sparks) {                     // [火花]
+      s.vy += GRAVITY * 0.5 * dt;                 // [火花]
+      s.x += s.vx * dt;                           // [火花]
+      s.y += s.vy * dt;                           // [火花]
+      s.life -= dt;                               // [火花]
+    }                                             // [火花]
+    sparks = sparks.filter((s) => s.life > 0);    // [火花]
+  }
+  if (EFFECTS.popup) {
+    for (const p of popups) {                     // [点数が浮く]
+      p.y -= 60 * dt;                             // [点数が浮く]
+      p.life -= dt;                               // [点数が浮く]
+    }                                             // [点数が浮く]
+    popups = popups.filter((p) => p.life > 0);    // [点数が浮く]
+  }
+  if (EFFECTS.explosion) {
+    for (const ex of explosions) {                       // [爆発の画像]
+      ex.frameTimer += dt;                               // [爆発の画像] ７-３と同じコマ送り
+      if (ex.frameTimer >= EXPLOSION_FRAME_TIME) {       // [爆発の画像]
+        ex.frameIndex = ex.frameIndex + 1;               // [爆発の画像] くり返さない（% を付けない）
+        ex.frameTimer = 0;                               // [爆発の画像]
+      }                                                  // [爆発の画像]
+    }                                                    // [爆発の画像]
+    explosions = explosions.filter((ex) => ex.frameIndex < EXPLOSION_COUNT);   // [爆発の画像] 最後のコマの次で外す
+  }
+}
+
+function drawEffects() {
+  if (EFFECTS.explosion) {
+    ctx.imageSmoothingEnabled = false;                   // [爆発の画像] ドット絵をぼかさない
+    for (const ex of explosions) {                       // [爆発の画像]
+      const sx = ex.frameIndex * EXPLOSION_SIZE;         // [爆発の画像] 何コマ目を切り出すか
+      ctx.drawImage(explosionImg, sx, 0, EXPLOSION_SIZE, EXPLOSION_SIZE,   // [爆発の画像]
+        ex.x - EXPLOSION_SIZE / 2, ex.y - EXPLOSION_SIZE / 2, EXPLOSION_SIZE, EXPLOSION_SIZE);   // [爆発の画像]
+    }                                                    // [爆発の画像]
+  }
+  if (EFFECTS.sparks) {
+    ctx.fillStyle = "#ffd166";                    // [火花]
+    for (const s of sparks) {                     // [火花]
+      ctx.globalAlpha = s.life / SPARK_LIFE;      // [火花]
+      ctx.fillRect(s.x - 2, s.y - 2, 4, 4);       // [火花]
+    }                                             // [火花]
+    ctx.globalAlpha = 1;                          // [火花]
+  }
+  if (EFFECTS.popup) {
+    ctx.fillStyle = "#ffffff";                    // [点数が浮く]
+    ctx.font = "bold 18px sans-serif";            // [点数が浮く]
+    ctx.textAlign = "center";                     // [点数が浮く]
+    for (const p of popups) {                     // [点数が浮く]
+      ctx.globalAlpha = p.life / POPUP_LIFE;      // [点数が浮く]
+      ctx.fillText(p.text, p.x, p.y);             // [点数が浮く]
+    }                                             // [点数が浮く]
+    ctx.globalAlpha = 1;                          // [点数が浮く]
+    ctx.textAlign = "left";                       // [点数が浮く]
+  }
+}
+
+
+// ===== 役割：ゲーム全体（update・draw・loop） ============================
+
+function update(dt) {
+  updatePlayer(dt);
+  updateEnemies(dt);
+  collideWithEnemies();
+  updateEffects(dt);
+}
+
+function draw() {
+  ctx.fillStyle = "#05070f";
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  if (EFFECTS.shake && shakeTimer > 0) {
+    const power = SHAKE_POWER * shakeTimer / SHAKE_TIME;   // [画面の揺れ] だんだん弱く
+    ctx.translate((Math.random() * 2 - 1) * power,         // [画面の揺れ]
+                  (Math.random() * 2 - 1) * power);        // [画面の揺れ]
+  }
+  // 床
+  ctx.fillStyle = "#2b3a67";
+  ctx.fillRect(-20, FLOOR_Y, W + 40, H - FLOOR_Y + 20);
+  drawEnemies();
+  drawPlayer();
+  drawEffects();
+  ctx.restore();
+
+  // 表示（揺らさない）
+  ctx.fillStyle = "#e8eeff";
+  ctx.font = "16px sans-serif";
+  ctx.fillText("SCORE " + score, 12, 24);
+  ctx.textAlign = "right";
+  ctx.fillText(autoPlay ? "自動プレイ中（A で切り替え）" : "自分で操作中（A で自動）", W - 12, 24);
+  ctx.textAlign = "left";
+  const on = SWITCHES.filter((s) => EFFECTS[s.key]).map((s) => s.name);
+  ctx.fillStyle = on.length > 0 ? "#ffd166" : "#9aa6c8";
+  ctx.font = "15px sans-serif";
+  ctx.fillText("ON：" + (on.length > 0 ? on.join("・") : "なし（全部 OFF）"), 12, H - 16);
+}
+
+let lastTime = null;
+function loop(now) {
+  if (lastTime === null) lastTime = now;
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
+  if (EFFECTS.hitstop && hitStopTimer > 0) {
+    hitStopTimer -= dt;   // [ヒットストップ] 止まっているあいだは update を呼ばない
+  } else {
+    update(dt);
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+
+// ===== 役割：スイッチの画面（このデモのためだけのもの） ===================
+
+function countLines(tag) {
+  const src = document.getElementById("game").textContent;
+  return src.split("\n").filter((line) => line.includes("// " + tag)).length;
+}
+
+function buildSwitches() {
+  const box = document.getElementById("switches");
+  SWITCHES.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.className = "sw";
+    b.id = "sw-" + s.key;
+    b.innerHTML =
+      '<div class="head"><span>' + (i + 1) + "　" + s.name + '</span><span class="state">OFF</span></div>' +
+      '<div class="what">' + s.what + "</div>" +
+      '<div class="form">形：' + s.form + "</div>" +
+      '<div class="lines">足した行：' + countLines(s.tag) + " 行（<code>// " + s.tag + "</code> で検索）</div>";
+    b.addEventListener("click", () => { toggle(s.key); b.blur(); });
+    box.appendChild(b);
+  });
+}
+
+function toggle(key, value) {
+  EFFECTS[key] = value === undefined ? !EFFECTS[key] : value;
+  // OFF にしたら、残っているものを片づける
+  if (!EFFECTS.sparks) sparks = [];
+  if (!EFFECTS.trail) trail = [];
+  if (!EFFECTS.popup) popups = [];
+  if (!EFFECTS.explosion) explosions = [];
+  if (!EFFECTS.flash) {
+    for (const e of enemies) if (e.state === "hit") e.state = "gone";
+  }
+  const b = document.getElementById("sw-" + key);
+  b.classList.toggle("on", EFFECTS[key]);
+  b.querySelector(".state").textContent = EFFECTS[key] ? "ON" : "OFF";
+}
+
+function setAuto(value) {
+  autoPlay = value;
+  document.getElementById("auto").textContent = "自動プレイ：" + (autoPlay ? "ON" : "OFF") + "（A）";
+}
+
+document.getElementById("allOn").addEventListener("click", (e) => {
+  SWITCHES.forEach((s) => toggle(s.key, true)); e.target.blur();
+});
+document.getElementById("allOff").addEventListener("click", (e) => {
+  SWITCHES.forEach((s) => toggle(s.key, false)); e.target.blur();
+});
+document.getElementById("auto").addEventListener("click", (e) => {
+  setAuto(!autoPlay); e.target.blur();
+});
+
+// 下の「画像で作るエフェクト」に、同じ画像を見せる・保存できるようにする
+document.getElementById("sheet").src = EXPLOSION_PNG;
+document.getElementById("sheetDownload").href = EXPLOSION_PNG;
+
+resetGame();
+buildSwitches();
+requestAnimationFrame(loop);
+    </script>
+  </body>
+</html>

@@ -5,16 +5,24 @@
 const BULLET_SPEED = 500;     // 弾の速さ（px/秒）
 const BULLET_SIZE = 8;
 const SHOOT_TIME = 0.25;      // 次に撃てるまでの時間（秒）
+const WAVE_AMP = 20; //追加
+const WAVE_SPEED = 18;//追加
 
 // ① 作る：中心の位置と、向き（角度）から弾を作る
 function createBullet(cx, cy, angle) {
+  const startX = cx - BULLET_SIZE / 2;
+  const startY = cy - BULLET_SIZE / 2;
   return {
-    x: cx - BULLET_SIZE / 2,
-    y: cy - BULLET_SIZE / 2,
+    x: startX,
+    y: startY,
     w: BULLET_SIZE,
     h: BULLET_SIZE,
     vx: Math.cos(angle) * BULLET_SPEED,   // 向き（長さ1）× 速さ
     vy: Math.sin(angle) * BULLET_SPEED,
+    baseX: startX,                        // ▼ 追加：まっすぐ進んだときの基準X
+    baseY: startY,                        // ▼ 追加：まっすぐ進んだときの基準Y
+    angle: angle,                         // ▼ 追加：撃った向き（直角方向を出すため）
+    waveTimer: 0,                         // ▼ 追加：波の揺れを進めるタイマー
     alive: true
   };
 }
@@ -54,15 +62,25 @@ function updateBullets(dt) {
   if (shootTimer > 0) {
     shootTimer = shootTimer - dt;
   }
-  for (const b of bullets) {
-    b.x = b.x + b.vx * dt;
-    b.y = b.y + b.vy * dt;
+for (const b of bullets) {
+    // ▼ 変更：まずまっすぐ進む基準位置を進める
+    b.baseX = b.baseX + b.vx * dt;
+    b.baseY = b.baseY + b.vy * dt;
+
+    // ▼ 追加：波のタイマーを進め、進行方向と直角（angle + Math.PI / 2）に揺らす
+    b.waveTimer = b.waveTimer + dt;
+    const offset = Math.sin(b.waveTimer * WAVE_SPEED) * WAVE_AMP;
+    const sideAngle = b.angle + Math.PI / 2;
+    b.x = b.baseX + Math.cos(sideAngle) * offset;
+    b.y = b.baseY + Math.sin(sideAngle) * offset;
+
     if (b.x < -20 || b.x > canvas.width + 20 || b.y < -20 || b.y > canvas.height + 20) {
       b.alive = false;   // 画面の外
     }
   }
-  //bullets = bullets.filter((b) => b.alive);
+  bullets = bullets.filter((b) => b.alive);
 }
+
 
 // 弾が敵に当たったら、両方を消して点数
 function collideBullets() {
@@ -71,11 +89,12 @@ function collideBullets() {
       if (b.alive && enemy.alive && aabb(b, enemy)) {
         b.alive = false;
         enemy.alive = false;     // ★ enemy.js の敵を書き換える
+        enemy.deadTimer = DEAD_TIME; // [白く光る] 0.15秒間白く表示する
         score = score + 1;       // ★ main.js の値を書き換える
       }
     }
   }
-  enemies = enemies.filter((enemy) => enemy.alive);   // ★ enemy.js の配列を書き換える（消えた弾は、次の updateBullets で外れる）
+  //enemies = enemies.filter((enemy) => enemy.alive);   // ★ enemy.js の配列を書き換える（消えた弾は、次の updateBullets で外れる）
 }
 // ④ 描く
 function drawBullets() {

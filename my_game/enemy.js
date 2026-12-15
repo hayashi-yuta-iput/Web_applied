@@ -2,12 +2,29 @@
 
 const MAX_ENEMIES = 8; // 敵は、同時にこの数まで
 const PATROL_RESPAWN_TIME = 4;
+const DEAD_TIME = 0.15; // ▼ 追加：倒されてから白く表示される時間（秒）
 
 // ① 作る：敵を1体作って返す関数（呼ぶたびに、新しい敵が1体できる）
 function createEnemy(x, vx, type = "normal") {
   const baseY = type === "spiral" ? 220 : floor.y - 32;
-  // ▼ 修正：y を baseY に、base を baseX に修正
-  return { x: x, y: baseY, w: 32, h: 32, vx: vx, alive: true, type: type, startX: x, baseX: x, baseY: baseY, angle: 0, radius: 45, rotSpeed: 5 };
+  // ▼ 修正：途中の // コメントと余分な } を削除
+  return {
+    x: x,
+    y: baseY,
+    w: 32,
+    h: 32,
+    vx: vx,
+    alive: true,
+    deadTimer: 0,
+    type: type,
+    startX: x,
+    baseX: x,
+    baseY: baseY,
+    angle: 0,
+    radius: 45,
+    rotSpeed: 5,
+    flashTimer: 0   // [白く光る]
+  };
 }
 
 // ② 入れる：敵をまとめて入れる配列（７-６で入れ直すので let）
@@ -35,7 +52,6 @@ function spawnEnemies(dt) {
   spawnTimer = spawnTimer + dt;
   if (spawnTimer >= nextSpawn) {
     if (enemies.length < MAX_ENEMIES) {
-      // ▼ 修正：変数 r を定義して確率で振り分ける
       const r = Math.random();
       if (r < 0.4) {
         enemies.push(createEnemy(0, 100));                      // 左の端から、右へ
@@ -67,11 +83,16 @@ function spawnEnemies(dt) {
       patrolRespawnTimer = 0;
     }
   }
+   
 }
 
 // ③ 動かす：配列の敵を1体ずつ取り出して、同じ処理をする
 function updateEnemies(dt) {
   for (const enemy of enemies) {
+    if (!enemy.alive) {
+      enemy.deadTimer = enemy.deadTimer - dt;
+      continue;
+    }
     if (enemy.type === "spiral") {
       enemy.baseX = enemy.baseX + enemy.vx * dt;
       enemy.angle = enemy.angle + enemy.rotSpeed * dt;
@@ -87,7 +108,7 @@ function updateEnemies(dt) {
         enemy.baseX = canvas.width - 40;
         enemy.vx = -enemy.vx;
       }
-    } else if (enemy.type === "patrol") { // ▼ 修正：else if に変更
+    } else if (enemy.type === "patrol") {
       enemy.x = enemy.x + enemy.vx * dt;
       if (enemy.x < enemy.startX - 80) {
         enemy.x = enemy.startX - 80;
@@ -109,13 +130,22 @@ function updateEnemies(dt) {
       }
     }
   }
+
+  // ▼ 追加：白く表示する時間が終わった敵を配列から消す
+  enemies = enemies.filter((enemy) => enemy.alive || enemy.deadTimer > 0);
 }
 
 // プレイヤーとぶつかったとき：上から落ちてきたときだけ、敵を倒す
 function collideWithEnemies(prevBottom) {
   for (const enemy of enemies) {
+    // ▼ 追加：すでに倒されて白くなっている敵とは当たり判定をしない
+    if (!enemy.alive) {
+      continue;
+    }
+
     if (aabb(player, enemy) && prevBottom <= enemy.y && player.vy > 0) {
       enemy.alive = false;
+      enemy.deadTimer = DEAD_TIME;
       player.vy = -JUMP_SPEED / 2;
 
       if (enemy.type === "spiral") {
@@ -131,14 +161,15 @@ function collideWithEnemies(prevBottom) {
       player.hitTimer = HIT_TIME;
     }
   }
-  enemies = enemies.filter((enemy) => enemy.alive);
 }
 
 // ④ 描く：配列の敵を1体ずつ取り出して描く
 function drawEnemies() {
   for (const enemy of enemies) {
-    // ▼ 修正：} else if に繋げて色分けが上書きされないように修正
-    if (enemy.type === "spiral") {
+    // ▼ 修正：} else if に繋げ、余分な } を削除
+    if (!enemy.alive) {
+      ctx.fillStyle = "#ffffff";
+    } else if (enemy.type === "spiral") {
       ctx.fillStyle = "#b197fc";
     } else if (enemy.type === "patrol") {
       ctx.fillStyle = "#ffa94d";
@@ -147,7 +178,6 @@ function drawEnemies() {
     }
     ctx.fillRect(enemy.x, enemy.y, enemy.w, enemy.h);
   }
-
   ctx.fillStyle = "#e8eeff";
   ctx.fillText("敵 = " + enemies.length, 10, 40);
 }
