@@ -6,7 +6,7 @@ const ctx = canvas.getContext("2d");
 // ステージ：マップ（データ）と、それを読む決まり（１１-５）
 const TILE = 40;   // タイル1枚の大きさ（px）
 
-// "#" はブロック、"." はなにもない。横 40 列 × 縦 9 行
+// "#" はブロック、"G" はゴール（１１-６）、"." はなにもない。横 40 列 × 縦 9 行
 const map = [
   "........................................",
   "........................................",
@@ -15,7 +15,7 @@ const map = [
   "..........###...........................",
   "...................###..................",
   "....###.......#..........#....##........",
-  "..............#..........#....##........",
+  "..............#..........#....##......G.",
   "########################################",
 ];
 
@@ -36,6 +36,17 @@ function blocksOf() {
   }
   return blocks;
 }
+// ゴールの場所を、四角にして返す（１１-６）
+function goalOf() {
+  for (let row = 0; row < map.length; row++) {
+    for (let col = 0; col < map[row].length; col++) {
+      if (map[row][col] === "G") {
+        return { x: col * TILE, y: row * TILE, w: TILE, h: TILE };
+      }
+    }
+  }
+  return null;   // ゴールがないマップ
+}
 
 // カメラ：プレイヤーを追い、ステージの端で止める（１１-３と同じ）（★ main.js の update から呼ばれる）
 function updateCamera() {
@@ -53,5 +64,11 @@ function drawStage() {
   ctx.fillStyle = "#203060";
   for (const b of blocksOf()) {
     ctx.fillRect(b.x, b.y, b.w, b.h);
+  }
+    const goal = goalOf();             // １１-６
+  if (goal) {
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(goal.x + 16, goal.y, 8, goal.h);   // 旗の棒
+    ctx.fillRect(goal.x + 24, goal.y, 14, 10);      // 旗
   }
 }

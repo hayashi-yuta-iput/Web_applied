@@ -1,5 +1,5 @@
 // 全体の流れ：毎回「動かす → 描く」をくり返す
-let gameState = "title";   // ゲーム全体の状態："title"・"play"・"pause"（このあと "gameover" も足す）
+let gameState = "title";   // "title"・"play"・"pause"・"gameover"（８-２）・"clear"（１１-６）
 let score  = 0;            //点数
 const TIME_LIMIT =30;
 let timeLeft = TIME_LIMIT;
@@ -21,8 +21,7 @@ function startGame() {
 }
 // ゲーム全体のキーボードイベント処理
 document.addEventListener("keydown", (e) => {
-  if (e.code === "Enter" && (gameState === "title"||gameState === "gameover")) {
-    startGame();
+if (e.code === "Enter" && (gameState === "title" || gameState === "gameover" || gameState === "clear")) {    startGame();
   }
   if (e.code === "KeyP") {
     if (gameState === "play") {
@@ -34,8 +33,8 @@ document.addEventListener("keydown", (e) => {
 });
 // タイトルとゲームオーバーでは、クリックでも始められる
 canvas.addEventListener("pointerdown", () => {
-  if (gameState === "title" || gameState === "gameover") {
-    startGame();
+if (gameState === "title" || gameState === "gameover" || gameState === "clear") {
+      startGame();
   }
 });
 // 役割ごとの「動かす」関数を呼ぶ
@@ -58,6 +57,13 @@ function update(dt) {
   updateChasers(dt);        // １０-６
   if(player.hp <= 0 || timeLeft <= 0){
     gameState = "gameover";
+  }
+  // ゴールの場所 goal を、goalOf() で出す（１１-６）
+  const goal = goalOf(); 
+  // もし goal があって、プレイヤーと goal が重なっていれば（aabb）
+  if(goal && aabb(player,goal)){
+  // gameState を "clear" にする
+  gameState = "clear";
   }
 }
 // 画面のまん中に文字を書く
@@ -111,6 +117,9 @@ function draw() {
   if(gameState === "gameover"){
     const titleText = timeLeft <= 0 ? "TIME UP!":"GAME OVER";
     drawMessage("GAME OVER","SCORE: "+ score + "/ Enter かクリックでもう一度");
+  }
+  if (gameState === "clear") {
+    drawMessage("STAGE CLEAR", "SCORE " + score + "　Enter かクリックでもう一度");   // １１-６
   }
   drawAim();
 }
