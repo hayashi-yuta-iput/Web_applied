@@ -54,9 +54,9 @@ function spawnEnemies(dt) {
     if (enemies.length < MAX_ENEMIES) {
       const r = Math.random();
       if (r < 0.4) {
-        enemies.push(createEnemy(0, 100));                      // 左の端から、右へ
+        enemies.push(createEnemy(camera.x, 100));                      // 画面の左の端から、右へ（１１-５）
       } else if (r < 0.8) {
-        enemies.push(createEnemy(canvas.width - 32, -100));     // 右の端から、左へ
+        enemies.push(createEnemy(camera.x + canvas.width - 32, -100)); // 画面の右の端から、左へ（１１-５）
       } else {
         enemies.push(createEnemy(canvas.width - 32, -70, "spiral"));
       }
@@ -124,8 +124,8 @@ function updateEnemies(dt) {
         enemy.x = 0;
         enemy.vx = -enemy.vx;
       }
-      if (enemy.x + enemy.w > canvas.width) {
-        enemy.x = canvas.width - enemy.w;
+      if (enemy.x + enemy.w > STAGE_W) {      // ステージの右の端（１１-５）
+      enemy.x = STAGE_W - enemy.w;
         enemy.vx = -enemy.vx;
       }
     }

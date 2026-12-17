@@ -142,7 +142,7 @@ function draw() {
 
   
   // ステージの位置 worldX ＝ マウスの x ＋ camera.x
- const worldX = mouse.x ;
+ const worldX = mouse.x + camera.x;
   // 何列目 col ＝ worldX ÷ TILE を切り捨て（Math.floor）
  const col = Math.floor(worldX / TILE);
   // 何行目 row ＝ マウスの y ÷ TILE を切り捨て（Math.floor）

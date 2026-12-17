@@ -1,12 +1,57 @@
-//ステージ:画面（canvas)と床
-
-const canvas =document.getElementById("stage");
+const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
+// 持つもの：canvas・ctx・TILE・map・STAGE_W・floor・camera・blocksOf
+// 毎回どう変えるか：updateCamera
+// どう描くか：drawStage
+// ステージ：マップ（データ）と、それを読む決まり（１１-５）
+const TILE = 40;   // タイル1枚の大きさ（px）
 
-const floor ={x:0,y:320,w:640,h:40};
+// "#" はブロック、"." はなにもない。横 40 列 × 縦 9 行
+const map = [
+  "........................................",
+  "........................................",
+  "........................................",
+  "...........................####.........",
+  "..........###...........................",
+  "...................###..................",
+  "....###.......#..........#....##........",
+  "..............#..........#....##........",
+  "########################################",
+];
 
-//床を描く（★main.jsのdrawから呼ばれる）
-function drawStage(){
-    ctx.fillStyle="#203060";
-    ctx.fillRect(floor.x,floor.y,floor.w,floor.h);
+const STAGE_W = map[0].length * TILE;   // ステージの横の長さ（px）
+const floor = { y: 320 };               // 地面の高さ（敵が歩く高さ）
+
+const camera = { x: 0 };                // 画面の左の端が、ステージのどこか
+
+// ブロックの場所を、四角の配列にして返す（１１-２と同じ）
+function blocksOf() {
+  const blocks = [];
+  for (let row = 0; row < map.length; row++) {
+    for (let col = 0; col < map[row].length; col++) {
+      if (map[row][col] === "#") {
+        blocks.push({ x: col * TILE, y: row * TILE, w: TILE, h: TILE });
+      }
+    }
+  }
+  return blocks;
+}
+
+// カメラ：プレイヤーを追い、ステージの端で止める（１１-３と同じ）（★ main.js の update から呼ばれる）
+function updateCamera() {
+  camera.x = player.x + player.w / 2 - canvas.width / 2;
+  if (camera.x < 0) {
+    camera.x = 0;
+  }
+  if (camera.x > STAGE_W - canvas.width) {
+    camera.x = STAGE_W - canvas.width;
+  }
+}
+
+// ステージを描く（★ main.js の draw から呼ばれる）
+function drawStage() {
+  ctx.fillStyle = "#203060";
+  for (const b of blocksOf()) {
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+  }
 }
