@@ -1,6 +1,6 @@
 // 敵：作る・入れる・動かす・描く（足すものの形）
 
-const MAX_ENEMIES = 8; // 敵は、同時にこの数まで
+const MAX_ENEMIES = 5; // 敵は、同時にこの数まで
 const PATROL_RESPAWN_TIME = 4;
 const DEAD_TIME = 0.15; // ▼ 追加：倒されてから白く表示される時間（秒）
 
