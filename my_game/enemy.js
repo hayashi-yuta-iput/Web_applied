@@ -36,11 +36,9 @@ let patrolRespawnTimer = 0;
 // 最初の敵を入れ直す（★ main.js の resetGame から呼ばれる）
 function resetEnemies() {
   enemies = [];
-  enemies.push(createEnemy(200, 110));
-  enemies.push(createEnemy(380, -140));
-  enemies.push(createEnemy(540, 90));
-  enemies.push(createEnemy(450, 120, "patrol"));
-  enemies.push(createEnemy(600, -70, "spiral"));
+  enemies.push(createEnemy(520, 80));             // 13列：穴の合間の床（normal）
+  enemies.push(createEnemy(760, -90, "patrol"));  // 19列：2つ目の穴の先の足場（patrol）
+  enemies.push(createEnemy(1360, -70, "spiral")); // 34列：ゴール直前の空中（spiral）
 
   spawnTimer = 0;
   nextSpawn = 0.5;
