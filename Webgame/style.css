@@ -1,0 +1,127 @@
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #0f172a;
+  font-family: monospace;
+  color: #f8fafc;
+  user-select: none;
+}
+
+/* タイトル画面（pointer-events: none で奥の3D操作を邪魔しない） */
+#titleScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28px 16px 40px;
+  pointer-events: none;
+}
+.titleBox {
+  text-align: center;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  padding: 14px 28px;
+  border-radius: 12px;
+  backdrop-filter: blur(4px);
+}
+.titleBox h1 {
+  margin: 0 0 6px;
+  font-size: 36px;
+  letter-spacing: 0.08em;
+  color: #5eead4;
+  text-shadow: 0 2px 10px rgba(94, 234, 212, 0.3);
+}
+.titleBox p {
+  margin: 0;
+  font-size: 13px;
+  color: #cbd5e1;
+  line-height: 1.6;
+}
+.startArea {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+#startBtn {
+  background: #3b82f6;
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 12px 36px;
+  font-size: 18px;
+  font-weight: bold;
+  font-family: monospace;
+  cursor: pointer;
+  letter-spacing: 0.1em;
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.5);
+  transition: transform 0.1s, background 0.15s;
+}
+#startBtn:hover { background: #2563eb; transform: scale(1.05); }
+#startBtn:active { transform: scale(0.97); }
+.subHint {
+  font-size: 12px;
+  color: #94a3b8;
+  background: rgba(15, 23, 42, 0.6);
+  padding: 4px 12px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+#titleStock {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 15;
+  background: rgba(15, 23, 42, 0.7);
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #475569;
+  font-size: 13px;
+  color: #5eead4;
+  pointer-events: none;
+}
+
+/* プレイ中 HUD */
+#hud {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  background: rgba(15, 23, 42, 0.7);
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 1px solid #475569;
+  pointer-events: none;
+  line-height: 1.6;
+  display: none;
+}
+#hint {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.6);
+  padding: 6px 14px;
+  border-radius: 999px;
+  pointer-events: none;
+  display: none;
+}
+
+/* ゲームオーバー画面 */
+#msg {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  background: rgba(15, 23, 42, 0.75);
+  text-align: center;
+}

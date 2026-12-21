@@ -2,373 +2,44 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <title>3D 壁サバイバル（プロトタイプ）</title>
-  <style>
-    body { margin: 0; overflow: hidden; background: #0f172a; font-family: monospace; color: #f8fafc; }
-    #hud {
-      position: fixed; top: 16px; left: 16px; z-index: 10;
-      background: rgba(15, 23, 42, 0.7); padding: 10px 16px; border-radius: 8px;
-      border: 1px solid #475569; pointer-events: none; line-height: 1.6;
-    }
-    #msg {
-      position: fixed; inset: 0; display: none; flex-direction: column;
-      align-items: center; justify-content: center; z-index: 20;
-      background: rgba(15, 23, 42, 0.75); text-align: center;
-    }
-    #hint {
-      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
-      font-size: 13px; color: #cbd5e1; background: rgba(15,23,42,0.6);
-      padding: 6px 14px; border-radius: 999px; pointer-events: none;
-    }
-  </style>
+  <title>3D 壁サバイバル</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- タイトル画面（title.js が制御） -->
+  <div id="titleScreen">
+    <div class="titleBox">
+      <h1>BLOCK SURVIVAL</h1>
+      <p>
+        四面からランダムに迫る壁から逃げ続けろ！<br>
+        <b>A/D (←/→)</b> 移動 ｜ <b>Space</b> ジャンプ ｜ <b>クリック</b> 足場を作成・削除（半径5マス・最大10個）
+      </p>
+    </div>
+    <div class="startArea">
+      <button id="startBtn">GAME START</button>
+      <div class="subHint">※ 画面の空いている場所をクリックして、まずはブロック操作を試せます（Enter でも開始）</div>
+    </div>
+  </div>
+  <div id="titleStock">練習ストック: <span id="tStock">10</span> / 10</div>
+
+  <!-- プレイ中 HUD -->
   <div id="hud">
     <div>TIME: <span id="time">0.0</span>s</div>
     <div>STOCK: <span id="stock">10</span> / 10</div>
     <div>次の壁: <span id="nextWall">-</span></div>
   </div>
-  <div id="msg">
-    <h1 style="font-size:40px; margin:0 0 10px;">GAME OVER</h1>
-    <p id="result" style="font-size:18px; margin:0 0 20px;"></p>
-    <p style="color:#94a3b8;">Enter キーでもう一度</p>
-  </div>
   <div id="hint">移動: A/D または ←/→ ｜ ジャンプ: Space ｜ 作成・削除: クリック（半径5マス以内）</div>
 
+  <!-- ゲームオーバー画面 -->
+  <div id="msg">
+    <h1 style="font-size:40px; margin:0 0 10px; color:#f87171;">GAME OVER</h1>
+    <p id="result" style="font-size:18px; margin:0 0 20px;"></p>
+    <p style="color:#94a3b8;">Enter キーでもう一度 ／ Space キーでタイトルへ</p>
+  </div>
+
+  <!-- 読み込み順：Three.js → title.js → game.js -->
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
-  <script>
-    // 基本設定
-    const TILE = 1;           // 1マスの大きさ
-    const GRID_W = 16;        // 横の広さ（-8 〜 +7）
-    const GRID_H = 10;        // 縦の広さ（0 〜 9）
-    const MIN_X = -GRID_W / 2;
-    const MAX_X = GRID_W / 2 - 1;
-    const MAX_STOCK = 10;
-    const EDIT_RANGE = 5;
-
-    // Three.js セットアップ
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f172a);
-    scene.fog = new THREE.Fog(0x0f172a, 18, 40);
-
-    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 6.5, 19);
-    camera.lookAt(0, 4.5, 0);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    document.body.appendChild(renderer.domElement);
-
-    // ライト
-    const ambient = new THREE.AmbientLight(0x94a3b8, 0.8);
-    scene.add(ambient);
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
-    dirLight.position.set(8, 16, 12);
-    dirLight.castShadow = true;
-    scene.add(dirLight);
-
-    // ステージ背景グリッド（奥行きの枠組み）
-    const gridHelper = new THREE.GridHelper(GRID_W, GRID_W, 0x334155, 0x1e293b);
-    gridHelper.position.set(-0.5, 0, 0);
-    scene.add(gridHelper);
-
-    const backWall = new THREE.Mesh(
-      new THREE.PlaneGeometry(GRID_W, GRID_H),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, side: THREE.DoubleSide })
-    );
-    backWall.position.set(-0.5, GRID_H / 2, -0.6);
-    backWall.receiveShadow = true;
-    scene.add(backWall);
-
-    // プレイヤー
-    const playerGeo = new THREE.BoxGeometry(0.7, 0.9, 0.7);
-    const playerMat = new THREE.MeshStandardMaterial({ color: 0x5eead4 });
-    const playerMesh = new THREE.Mesh(playerGeo, playerMat);
-    playerMesh.castShadow = true;
-    scene.add(playerMesh);
-
-    const player = {
-      x: 0, y: 2, vx: 0, vy: 0,
-      w: 0.7, h: 0.9,
-      onGround: false
-    };
-
-    // ブロック管理（キー: "col,row" -> Mesh）
-    const blockGeo = new THREE.BoxGeometry(0.96, 0.96, 0.96);
-    const blockMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6 });
-    const blocks = new Map();
-
-    function keyOf(col, row) { return `${col},${row}`; }
-
-    function addBlock(col, row) {
-      const k = keyOf(col, row);
-      if (blocks.has(k)) return;
-      const mesh = new THREE.Mesh(blockGeo, blockMat);
-      mesh.position.set(col, row + 0.5, 0);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      scene.add(mesh);
-      blocks.set(k, mesh);
-    }
-
-    function removeBlock(col, row) {
-      const k = keyOf(col, row);
-      const mesh = blocks.get(k);
-      if (!mesh) return;
-      scene.remove(mesh);
-      blocks.delete(k);
-    }
-
-    // カーソル（選択中のマスを示す枠）
-    const cursorMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(1.02, 1.02, 1.02),
-      new THREE.MeshBasicMaterial({ color: 0x4ade80, wireframe: true })
-    );
-    scene.add(cursorMesh);
-
-    // 迫ってくる壁（四面：left, right, top, bottom）
-    const wallMat = new THREE.MeshStandardMaterial({
-      color: 0xef4444, transparent: true, opacity: 0.7, emissive: 0x7f1d1d
-    });
-    let dangerWall = {
-      active: false,
-      side: "left",    // "left" | "right" | "top" | "bottom"
-      pos: 0,
-      dir: 1,
-      speed: 2.2,
-      mesh: new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1.5), wallMat)
-    };
-    scene.add(dangerWall.mesh);
-
-    let stock = MAX_STOCK;
-    let time = 0;
-    let gameState = "play";
-    let wallTimer = 1.5;
-
-    const keys = {};
-    const mouse = new THREE.Vector2();
-    const raycaster = new THREE.Raycaster();
-    const planeZ = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-    let hoverCol = 0, hoverRow = 0;
-
-    // 初期化
-    function resetGame() {
-      for (const mesh of blocks.values()) scene.remove(mesh);
-      blocks.clear();
-
-      // 最初の足場（中央あたり）
-      for (let c = -2; c <= 2; c++) addBlock(c, 1);
-
-      player.x = 0;
-      player.y = 3;
-      player.vx = 0;
-      player.vy = 0;
-      player.onGround = false;
-
-      stock = MAX_STOCK;
-      time = 0;
-      wallTimer = 1.5;
-      dangerWall.active = false;
-      dangerWall.mesh.visible = false;
-      gameState = "play";
-
-      document.getElementById("msg").style.display = "none";
-      updateHUD();
-    }
-
-    function updateHUD() {
-      document.getElementById("time").textContent = time.toFixed(1);
-      document.getElementById("stock").textContent = stock;
-      const sideLabel = { left: "左から →", right: "右から ←", top: "上から ↓", bottom: "下から ↑" };
-      document.getElementById("nextWall").textContent = dangerWall.active ? sideLabel[dangerWall.side] : "待機中...";
-    }
-
-    // ランダムな方向から壁を出す
-    function spawnRandomWall() {
-      const sides = ["left", "right", "top", "bottom"];
-      const side = sides[Math.floor(Math.random() * sides.length)];
-      dangerWall.side = side;
-      dangerWall.active = true;
-      dangerWall.mesh.visible = true;
-      // 時間が経つほど少し速くなる
-      dangerWall.speed = 2.0 + Math.min(2.5, time * 0.04);
-
-      if (side === "left") {
-        dangerWall.mesh.scale.set(1.2, GRID_H + 2, 1.5);
-        dangerWall.pos = MIN_X - 2;
-        dangerWall.dir = 1;
-      } else if (side === "right") {
-        dangerWall.mesh.scale.set(1.2, GRID_H + 2, 1.5);
-        dangerWall.pos = MAX_X + 2;
-        dangerWall.dir = -1;
-      } else if (side === "top") {
-        dangerWall.mesh.scale.set(GRID_W + 2, 1.2, 1.5);
-        dangerWall.pos = GRID_H + 1;
-        dangerWall.dir = -1;
-      } else {
-        dangerWall.mesh.scale.set(GRID_W + 2, 1.2, 1.5);
-        dangerWall.pos = -1.5;
-        dangerWall.dir = 1;
-      }
-    }
-
-    function isInRange(col, row) {
-      const dx = col - Math.round(player.x);
-      const dy = row - Math.floor(player.y);
-      return (dx * dx + dy * dy) <= (EDIT_RANGE * EDIT_RANGE);
-    }
-
-    // 入力イベント
-    window.addEventListener("keydown", (e) => {
-      keys[e.code] = true;
-      if (e.code === "Space" && player.onGround && gameState === "play") {
-        player.vy = 11.5;
-        player.onGround = false;
-      }
-      if (e.code === "Enter" && gameState === "gameover") {
-        resetGame();
-      }
-    });
-    window.addEventListener("keyup", (e) => { keys[e.code] = false; });
-
-    window.addEventListener("pointermove", (e) => {
-      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(mouse, camera);
-      const hit = new THREE.Vector3();
-      if (raycaster.ray.intersectPlane(planeZ, hit)) {
-        hoverCol = Math.round(hit.x);
-        hoverRow = Math.floor(hit.y);
-        cursorMesh.position.set(hoverCol, hoverRow + 0.5, 0);
-        const inRange = isInRange(hoverCol, hoverRow) &&
-                        hoverCol >= MIN_X && hoverCol <= MAX_X &&
-                        hoverRow >= 0 && hoverRow < GRID_H;
-        cursorMesh.material.color.setHex(inRange ? 0x4ade80 : 0xf87171);
-      }
-    });
-
-    window.addEventListener("pointerdown", () => {
-      if (gameState !== "play") return;
-      if (hoverCol < MIN_X || hoverCol > MAX_X || hoverRow < 0 || hoverRow >= GRID_H) return;
-      if (!isInRange(hoverCol, hoverRow)) return;
-
-      const k = keyOf(hoverCol, hoverRow);
-      if (blocks.has(k)) {
-        removeBlock(hoverCol, hoverRow);
-        stock = Math.min(MAX_STOCK, stock + 1);
-      } else if (stock > 0) {
-        // プレイヤーと重なる位置には置かない
-        const overlapX = Math.abs(player.x - hoverCol) < (player.w / 2 + 0.45);
-        const overlapY = player.y < hoverRow + 1 && player.y + player.h > hoverRow;
-        if (!(overlapX && overlapY)) {
-          addBlock(hoverCol, hoverRow);
-          stock -= 1;
-        }
-      }
-      updateHUD();
-    });
-
-    // AABB 衝突チェック
-    function collides(px, py) {
-      const left = px - player.w / 2;
-      const right = px + player.w / 2;
-      const bottom = py;
-      const top = py + player.h;
-
-      for (const [k, mesh] of blocks) {
-        const bx = mesh.position.x;
-        const by = mesh.position.y - 0.5;
-        if (right > bx - 0.48 && left < bx + 0.48 && top > by && bottom < by + 0.96) {
-          return true;
-        }
-      }
-      return false;
-    }
-
-    function gameOver() {
-      gameState = "gameover";
-      document.getElementById("result").textContent = `生き残った時間: ${time.toFixed(1)} 秒`;
-      document.getElementById("msg").style.display = "flex";
-    }
-
-    // メインループ
-    let last = performance.now();
-    function loop(now) {
-      requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.033);
-      last = now;
-
-      if (gameState === "play") {
-        time += dt;
-
-        // 移動
-        let moveX = 0;
-        if (keys["ArrowRight"] || keys["KeyD"]) moveX += 1;
-        if (keys["ArrowLeft"] || keys["KeyA"]) moveX -= 1;
-        player.vx = moveX * 6.5;
-
-        const nextX = player.x + player.vx * dt;
-        if (nextX >= MIN_X - 0.2 && nextX <= MAX_X + 0.2 && !collides(nextX, player.y)) {
-          player.x = nextX;
-        }
-
-        // 重力・ジャンプ
-        player.vy -= 26 * dt;
-        const nextY = player.y + player.vy * dt;
-        if (!collides(player.x, nextY)) {
-          player.y = nextY;
-          player.onGround = false;
-        } else {
-          if (player.vy < 0) player.onGround = true;
-          player.vy = 0;
-        }
-
-        // 画面下へ落ちたらゲームオーバー
-        if (player.y < -2.5) gameOver();
-
-        // 迫る壁の更新
-        if (!dangerWall.active) {
-          wallTimer -= dt;
-          if (wallTimer <= 0) spawnRandomWall();
-        } else {
-          dangerWall.pos += dangerWall.dir * dangerWall.speed * dt;
-          if (dangerWall.side === "left" || dangerWall.side === "right") {
-            dangerWall.mesh.position.set(dangerWall.pos, GRID_H / 2, 0);
-            if (Math.abs(dangerWall.pos - player.x) < 0.85) gameOver();
-            if ((dangerWall.side === "left" && dangerWall.pos > MAX_X + 2) ||
-                (dangerWall.side === "right" && dangerWall.pos < MIN_X - 2)) {
-              dangerWall.active = false;
-              dangerWall.mesh.visible = false;
-              wallTimer = 0.8;
-            }
-          } else {
-            dangerWall.mesh.position.set(-0.5, dangerWall.pos, 0);
-            if (Math.abs(dangerWall.pos - (player.y + player.h / 2)) < 0.85) gameOver();
-            if ((dangerWall.side === "top" && dangerWall.pos < -1.5) ||
-                (dangerWall.side === "bottom" && dangerWall.pos > GRID_H + 1)) {
-              dangerWall.active = false;
-              dangerWall.mesh.visible = false;
-              wallTimer = 0.8;
-            }
-          }
-        }
-
-        playerMesh.position.set(player.x, player.y + player.h / 2, 0);
-        updateHUD();
-      }
-
-      renderer.render(scene, camera);
-    }
-
-    window.addEventListener("resize", () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    resetGame();
-    requestAnimationFrame(loop);
-  </script>
+  <script src="title.js"></script>
+  <script src="game.js"></script>
 </body>
 </html>
