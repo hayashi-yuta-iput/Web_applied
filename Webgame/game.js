@@ -233,12 +233,14 @@ function spawnRandomWall() {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1.5), wallMat);
   scene.add(mesh);
 
-  // フェーズ2(15秒〜)はスピード変化、それ以外は通常速度
+// フェーズ2(15〜25秒)は途中で減速・加速、フェーズ4(45〜60秒)はスピードアップ
   let speed = 2.2;
   let speedPhase = false;
   if (phase === 2) {
     speed = Math.random() < 0.5 ? 1.2 : 3.8;
     speedPhase = true;
+  } else if (phase === 4) {
+    speed = 3.8; // 通常(2.2)より大幅に加速（お好みで 3.5〜4.5 に調整）
   }
 
   // ★ フェーズ3（2枚同時）のときだけサイズをランダム（最大2/3）にする
@@ -385,7 +387,23 @@ function collides(px, py) {
 
 function gameOver() {
   gameState = "gameover";
+  const title = document.querySelector("#msg h1");
+  if (title) {
+    title.textContent = "GAME OVER";
+    title.style.color = "#f87171";
+  }
   document.getElementById("result").textContent = `生き残った時間: ${time.toFixed(1)} 秒`;
+  document.getElementById("msg").style.display = "flex";
+}
+
+function gameClear() {
+  gameState = "gameover"; // Enterでリスタート / Spaceでタイトル戻りをそのまま使う
+  const title = document.querySelector("#msg h1");
+  if (title) {
+    title.textContent = "GAME CLEAR!";
+    title.style.color = "#4ade80";
+  }
+  document.getElementById("result").textContent = "60秒間 生き残った！";
   document.getElementById("msg").style.display = "flex";
 }
 
@@ -453,6 +471,20 @@ function loop(now) {
     // 25秒経過：壁2枚フェーズ（通常スピード）
     if (phase === 2 && time >= 25) {
       triggerPhase(3, "DOUBLE WALL!", "壁が2枚同時に迫ってくる！");
+      renderer.render(scene, camera);
+      return;
+    }
+    // ★ 追加：45秒経過：フェーズ4（2面＋加速）
+    if (phase === 3 && time >= 45) {
+      triggerPhase(4, "FINAL PHASE!", "2枚の壁が加速して迫ってくる！");
+      renderer.render(scene, camera);
+      return;
+    }
+    // ★ 追加：60秒経過：ゲームクリア
+    if (time >= 60) {
+      time = 60.0;
+      updateHUD();
+      gameClear();
       renderer.render(scene, camera);
       return;
     }
