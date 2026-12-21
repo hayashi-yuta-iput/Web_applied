@@ -26,7 +26,24 @@ function createEnemy(x, vx, type = "normal") {
     flashTimer: 0   // [白く光る]
   };
 }
-
+function createBoss(x, y) {
+  return {
+    type: "boss",
+    x: x,
+    y: y,
+    w: 64,          // 通常の2倍の大きさ
+    h: 64,
+    vx: -90,        // 最初は左へゆっくり動く
+    vy: 0,
+    hp: 5,          // 5回当てると倒せる
+    maxHp: 5,
+    minX: 1220,     // 動き回る左の端（30.5列目あたり）
+    maxX: 1460,     // 動き回る右の端（ゴールの少し手前）
+    dead: false,
+    deadTimer: 0,
+    hitTimer: 0,    // 当たった瞬間に白く光らせる用
+  };
+}
 // ② 入れる：敵をまとめて入れる配列（７-６で入れ直すので let）
 let enemies = [];
 let spawnTimer = 0; // 敵を出すタイマー
@@ -35,10 +52,12 @@ let patrolRespawnTimer = 0;
 
 // 最初の敵を入れ直す（★ main.js の resetGame から呼ばれる）
 function resetEnemies() {
-  enemies = [];
-  enemies.push(createEnemy(520, 80));             // 13列：穴の合間の床（normal）
-  enemies.push(createEnemy(760, -90, "patrol"));  // 19列：2つ目の穴の先の足場（patrol）
-  enemies.push(createEnemy(1360, -70, "spiral")); // 34列：ゴール直前の空中（spiral）
+enemies = [];
+  // 道中の敵（上段がスカスカにならないよう、浮いた足場の高さにも配置）
+  enemies.push(createEnemy(520, 80));               // 13列：穴の合間の床
+  enemies.push(createEnemy(760, -90, "patrol"));    // 19列：2つ目の穴の先
+  // 最後のボス（34列目・地面の上）
+  enemies.push(createBoss(1360, floor.y - 64));
 
   spawnTimer = 0;
   nextSpawn = 0.5;
@@ -47,6 +66,9 @@ function resetEnemies() {
 
 // 敵を時間で出す（タイマーの形・くり返す）
 function spawnEnemies(dt) {
+  if (camera.x > 850) {
+    return;
+  }
   spawnTimer = spawnTimer + dt;
   if (spawnTimer >= nextSpawn) {
     if (enemies.length < MAX_ENEMIES) {
